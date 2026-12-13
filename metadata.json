@@ -1,0 +1,6 @@
+{
+  "name": "MindSprout",
+  "description": "Your mind, sprouting. Convert any document into 6 beautiful learning materials, powered by Gemini.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

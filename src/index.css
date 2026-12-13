@@ -1,0 +1,57 @@
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400..700&family=Nunito:wght@400..900&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --color-parchment: #F9F6F1;
+  --color-pine: #1B4332;
+  --color-moss: #52B788;
+  --color-linden: #D8F3DC;
+  --color-ember: #E76F51;
+  --color-wheat: #E9C46A;
+  --color-depth: #264653;
+  --font-caveat: 'Caveat', cursive;
+  --font-nunito: 'Nunito', sans-serif;
+}
+
+body {
+  font-family: var(--font-nunito);
+  background-color: var(--color-parchment);
+  color: var(--color-pine);
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-caveat {
+  font-family: var(--font-caveat);
+}
+
+.sprout-sway {
+  animation: sway 3s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+
+@keyframes sway {
+  0%, 100% { transform: rotate(-5deg); }
+  50% { transform: rotate(5deg); }
+}
+
+.float-up {
+  animation: floatUp 8s linear infinite;
+}
+
+@keyframes floatUp {
+  0% { transform: translateY(100vh) scale(0); opacity: 0; }
+  10% { opacity: 0.3; transform: translateY(80vh) scale(1); }
+  90% { opacity: 0.3; transform: translateY(20vh) scale(1); }
+  100% { transform: translateY(0) scale(0); opacity: 0; }
+}
+/* 3D Flip Utilities */
+.perspective-1000 {
+  perspective: 1000px;
+}
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}

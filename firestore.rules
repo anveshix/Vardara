@@ -1,0 +1,251 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1: Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Hardened Global Primitives ----
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidCertId(id) {
+      return id is string && id.size() >= 8 && id.size() <= 64 && id.matches('^VD-CERT-[A-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBoundedIntList(arr) {
+      return arr is list && arr.size() <= 50 && (arr.size() == 0 || arr[0] is int);
+    }
+
+    // ---- Validation Blueprints (Anti-Update-Gap) ----
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'photoURL', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 120
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCourseProgress(data, userId, courseId) {
+      return data.keys().hasAll(['userId', 'courseId', 'completedLessons', 'quizPassedLessons', 'scores', 'activeLessonId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'courseId', 'completedLessons', 'quizPassedLessons', 'scores', 'activeLessonId', 'createdAt', 'updatedAt'])
+        && data.userId is string
+        && data.userId == request.auth.uid
+        && data.userId == userId
+        && isValidId(data.userId)
+        && data.courseId is string
+        && data.courseId == courseId
+        && isValidId(data.courseId)
+        && isBoundedIntList(data.completedLessons)
+        && isBoundedIntList(data.quizPassedLessons)
+        && data.scores is map
+        && data.scores.size() <= 50
+        && data.activeLessonId is int
+        && data.activeLessonId >= 1
+        && data.activeLessonId <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorksheetDraft(data, userId, draftId) {
+      return data.keys().hasAll(['userId', 'draftId', 'topic', 'responses', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'draftId', 'topic', 'responses', 'createdAt', 'updatedAt'])
+        && data.userId is string
+        && data.userId == request.auth.uid
+        && data.userId == userId
+        && isValidId(data.userId)
+        && data.draftId is string
+        && data.draftId == draftId
+        && isValidId(data.draftId)
+        && data.topic is string
+        && data.topic.size() >= 1
+        && data.topic.size() <= 200
+        && data.responses is map
+        && data.responses.size() <= 20
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCertificate(data, certId) {
+      return data.keys().hasAll(['certId', 'userId', 'courseId', 'courseTitle', 'category', 'level', 'icon', 'studentName', 'scorePercentage', 'issuedAt', 'updatedAt'])
+        && data.keys().hasOnly(['certId', 'userId', 'courseId', 'courseTitle', 'category', 'level', 'icon', 'studentName', 'scorePercentage', 'issuedAt', 'updatedAt'])
+        && data.certId is string
+        && data.certId == certId
+        && isValidCertId(data.certId)
+        && data.userId is string
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && data.courseId is string
+        && isValidId(data.courseId)
+        && data.courseTitle is string
+        && data.courseTitle.size() >= 2
+        && data.courseTitle.size() <= 200
+        && data.category is string
+        && data.category.size() >= 2
+        && data.category.size() <= 120
+        && data.level is string
+        && data.level.size() >= 2
+        && data.level.size() <= 40
+        && data.icon is string
+        && data.icon.size() >= 1
+        && data.icon.size() <= 16
+        && data.studentName is string
+        && data.studentName.size() >= 1
+        && data.studentName.size() <= 120
+        && data.scorePercentage is int
+        && data.scorePercentage >= 50
+        && data.scorePercentage <= 100
+        && data.issuedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ---- Users Collection (Owner-Isolated, Zero PII Leakage) ----
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isEmailVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isEmailVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt']);
+
+      allow delete: if false;
+
+      // ---- Subcollection: Course Progress (Master Gate via Parent User Doc) ----
+      match /progress/{courseId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(courseId) && isOwner(userId);
+        allow list: if isSignedIn() && isOwner(userId) && resource.data.userId == request.auth.uid;
+
+        allow create: if isEmailVerified()
+          && isValidId(userId)
+          && isValidId(courseId)
+          && isOwner(userId)
+          && isValidCourseProgress(incoming(), userId, courseId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isEmailVerified()
+          && isValidId(userId)
+          && isValidId(courseId)
+          && isOwner(userId)
+          && isValidCourseProgress(incoming(), userId, courseId)
+          && incoming().userId == existing().userId
+          && incoming().courseId == existing().courseId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['completedLessons', 'quizPassedLessons', 'scores', 'activeLessonId', 'updatedAt'])
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow delete: if isEmailVerified() && isValidId(userId) && isValidId(courseId) && isOwner(userId);
+      }
+
+      // ---- Subcollection: Worksheet Drafts (Master Gate via Parent User Doc) ----
+      match /worksheetDrafts/{draftId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(draftId) && isOwner(userId);
+        allow list: if isSignedIn() && isOwner(userId) && resource.data.userId == request.auth.uid;
+
+        allow create: if isEmailVerified()
+          && isValidId(userId)
+          && isValidId(draftId)
+          && isOwner(userId)
+          && isValidWorksheetDraft(incoming(), userId, draftId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isEmailVerified()
+          && isValidId(userId)
+          && isValidId(draftId)
+          && isOwner(userId)
+          && isValidWorksheetDraft(incoming(), userId, draftId)
+          && incoming().userId == existing().userId
+          && incoming().draftId == existing().draftId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['topic', 'responses', 'updatedAt'])
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow delete: if isEmailVerified() && isValidId(userId) && isValidId(draftId) && isOwner(userId);
+      }
+    }
+
+    // ---- Issued Certificates (Public Single-Doc Verification + Owner-Only Listing) ----
+    match /certificates/{certId} {
+      // Anyone scanning a QR code or opening /verify/:certId can verify a single certificate
+      allow get: if isValidCertId(certId);
+      // Only authenticated learners can list their own earned certificates
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+      // Issuing a certificate requires verified auth AND an existing course progress doc with at least one passed quiz
+      allow create: if isEmailVerified()
+        && isValidCertId(certId)
+        && isValidCertificate(incoming(), certId)
+        && incoming().issuedAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid)/progress/$(incoming().courseId))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)/progress/$(incoming().courseId)).data.quizPassedLessons.size() >= 1;
+
+      // Recipient may only update printed studentName; score, course, certId, userId, and issuedAt are immutable
+      allow update: if isEmailVerified()
+        && isValidCertId(certId)
+        && isValidCertificate(incoming(), certId)
+        && existing().userId == request.auth.uid
+        && incoming().certId == existing().certId
+        && incoming().userId == existing().userId
+        && incoming().courseId == existing().courseId
+        && incoming().courseTitle == existing().courseTitle
+        && incoming().category == existing().category
+        && incoming().level == existing().level
+        && incoming().icon == existing().icon
+        && incoming().scorePercentage == existing().scorePercentage
+        && incoming().issuedAt == existing().issuedAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['studentName', 'updatedAt']);
+
+      // Issued credentials are immutable and cannot be deleted
+      allow delete: if false;
+    }
+  }
+}
