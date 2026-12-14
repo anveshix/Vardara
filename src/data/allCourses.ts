@@ -2,6 +2,7 @@ import { softSkillsData } from './softSkills';
 import { ALL_CURRICULUM_COURSES, getCurriculumCourseById } from './curriculumData';
 import { generate100XCourseMaterials } from './domainKnowledgeFactory';
 import { PHASE1_FLAGSHIP_MATERIALS } from './phase1Flagship';
+import { PHASE2_FLAGSHIP_MATERIALS } from './phase2Flagship';
 
 export interface CatalogCourse {
   id: string;
@@ -45,10 +46,12 @@ const CURRICULUM_CATALOG_ITEMS: CatalogCourse[] = ALL_CURRICULUM_COURSES.map(cou
   syllabus: course.syllabus
 }));
 
+const PHASE2_CATALOG_ITEMS = CURRICULUM_CATALOG_ITEMS.filter(c => c.category.startsWith('Phase 2'));
 const PHASE1_CATALOG_ITEMS = CURRICULUM_CATALOG_ITEMS.filter(c => c.category.startsWith('Phase 1'));
-const OTHER_CURRICULUM_CATALOG_ITEMS = CURRICULUM_CATALOG_ITEMS.filter(c => !c.category.startsWith('Phase 1'));
+const OTHER_CURRICULUM_CATALOG_ITEMS = CURRICULUM_CATALOG_ITEMS.filter(c => !c.category.startsWith('Phase 1') && !c.category.startsWith('Phase 2'));
 
 const RAW_CATALOG_COURSES: CatalogCourse[] = [
+  ...PHASE2_CATALOG_ITEMS,
   ...PHASE1_CATALOG_ITEMS,
   {
     id: "building-self-confidence",
@@ -1895,6 +1898,9 @@ export function getCourseBySlug(slug: string): any {
   }));
 
   const flagshipMaterials =
+    PHASE2_FLAGSHIP_MATERIALS[effectiveSlug] ||
+    PHASE2_FLAGSHIP_MATERIALS[cleanSlug] ||
+    PHASE2_FLAGSHIP_MATERIALS[catalogItem.id] ||
     PHASE1_FLAGSHIP_MATERIALS[effectiveSlug] ||
     PHASE1_FLAGSHIP_MATERIALS[cleanSlug] ||
     PHASE1_FLAGSHIP_MATERIALS[catalogItem.id];
