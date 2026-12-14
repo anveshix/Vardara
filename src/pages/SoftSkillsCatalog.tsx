@@ -227,6 +227,26 @@ export default function SoftSkillsCatalog() {
           </div>
         </div>
 
+        {/* Phase 2 Highlight Strip */}
+        {selectedCategory !== 'Phase 2 · AI-Era Growth & Market Skills (13-25)' && !searchQuery && (
+          <div className="bg-gradient-to-r from-amber-50 via-white to-moss/10 border border-amber-300 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="bg-amber-600 text-white text-[10px] font-black px-2 py-1 rounded-md uppercase tracking-wider">Phase 2 · New</span>
+              <div>
+                <p className="text-sm font-extrabold text-pine">AI-Era Growth & Market Skills (13–25) — Next Shelf</p>
+                <p className="text-[11px] text-pine/70 font-medium">8-course shelf: Emotional Intelligence, Sales & Negotiation, Entrepreneurship, Digital Marketing, Data Literacy, Leadership, Digital Safety, Career Strategy.</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => { setSelectedCategory('Phase 2 · AI-Era Growth & Market Skills (13-25)'); setSoftSkillFilter('all'); setTargetAudienceFilter('all'); }}
+              className="px-3 py-1.5 bg-amber-700 text-white text-xs font-bold rounded-lg hover:bg-amber-800 transition-colors cursor-pointer shrink-0"
+            >
+              Open Phase 2 (8 Courses)
+            </button>
+          </div>
+        )}
+
         {/* Phase 1 Highlight Strip */}
         {selectedCategory !== 'Phase 1 · AI-Era Core Skills (13-25)' && !searchQuery && (
           <div className="bg-gradient-to-r from-moss/10 via-white to-ember/10 border border-moss/30 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
@@ -279,23 +299,31 @@ export default function SoftSkillsCatalog() {
                       
                       {/* Left Subtle Accent Line */}
                       <div className={`absolute left-0 top-0 bottom-0 w-1.5 transition-colors ${
-                        course.category.startsWith('Phase 1')
-                          ? 'bg-ember group-hover:bg-moss'
-                          : course.is_soft_skill ? 'bg-moss group-hover:bg-ember' : 'bg-pine group-hover:bg-moss'
+                        course.category.startsWith('Phase 2')
+                          ? 'bg-amber-500 group-hover:bg-moss'
+                          : course.category.startsWith('Phase 1')
+                            ? 'bg-ember group-hover:bg-moss'
+                            : course.is_soft_skill ? 'bg-moss group-hover:bg-ember' : 'bg-pine group-hover:bg-moss'
                       }`} />
 
                       <div className="pl-1.5 space-y-2">
                         {/* Header Badge Row */}
                         <div className="flex items-center justify-between gap-1">
                           <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded border truncate max-w-[150px] ${
-                            course.category.startsWith('Phase 1')
-                              ? 'bg-moss/10 text-moss border-moss/30'
-                              : 'text-pine/80 bg-parchment border-linden/60'
+                            course.category.startsWith('Phase 2')
+                              ? 'bg-amber-50 text-amber-700 border-amber-300'
+                              : course.category.startsWith('Phase 1')
+                                ? 'bg-moss/10 text-moss border-moss/30'
+                                : 'text-pine/80 bg-parchment border-linden/60'
                           }`}>
-                            {course.category.startsWith('Phase 1') ? '🚀 Phase 1 · AI-Era Core' : course.category}
+                            {course.category.startsWith('Phase 2') ? '✨ Phase 2 · Growth & Market' : course.category.startsWith('Phase 1') ? '🚀 Phase 1 · AI-Era Core' : course.category}
                           </span>
                           
-                          {course.category.startsWith('Phase 1') ? (
+                          {course.category.startsWith('Phase 2') ? (
+                            <span className="bg-amber-50 text-amber-700 border border-amber-300 text-[9px] font-black px-1.5 py-0.2 rounded uppercase tracking-wider shrink-0">
+                              13–25
+                            </span>
+                          ) : course.category.startsWith('Phase 1') ? (
                             <span className="bg-ember/10 text-ember border border-ember/30 text-[9px] font-black px-1.5 py-0.2 rounded uppercase tracking-wider shrink-0">
                               13–25
                             </span>

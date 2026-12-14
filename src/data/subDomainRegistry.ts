@@ -93,9 +93,11 @@ export function shuffleOptions(options: string[], correctIndex: number): { shuff
 }
 
 import { PHASE1_DEEP_NOTES } from './phase1DeepNotes';
+import { PHASE2_DEEP_NOTES } from './phase2DeepNotes';
 
 // Specialized Sub-Domain Knowledge Modules
 const SUB_DOMAIN_REGISTRY: Record<string, DeepNoteSection[]> = {
+  ...PHASE2_DEEP_NOTES,
   ...PHASE1_DEEP_NOTES,
   negotiation: [
     {
