@@ -1,6 +1,7 @@
 import { softSkillsData } from './softSkills';
 import { ALL_CURRICULUM_COURSES, getCurriculumCourseById } from './curriculumData';
 import { generate100XCourseMaterials } from './domainKnowledgeFactory';
+import { PHASE1_FLAGSHIP_MATERIALS } from './phase1Flagship';
 
 export interface CatalogCourse {
   id: string;
@@ -44,8 +45,12 @@ const CURRICULUM_CATALOG_ITEMS: CatalogCourse[] = ALL_CURRICULUM_COURSES.map(cou
   syllabus: course.syllabus
 }));
 
+const PHASE1_CATALOG_ITEMS = CURRICULUM_CATALOG_ITEMS.filter(c => c.category.startsWith('Phase 1'));
+const OTHER_CURRICULUM_CATALOG_ITEMS = CURRICULUM_CATALOG_ITEMS.filter(c => !c.category.startsWith('Phase 1'));
+
 const RAW_CATALOG_COURSES: CatalogCourse[] = [
-{
+  ...PHASE1_CATALOG_ITEMS,
+  {
     id: "building-self-confidence",
     title: "Building Self Confidence & Executive Presence",
     level: "Builder",
@@ -858,7 +863,7 @@ const RAW_CATALOG_COURSES: CatalogCourse[] = [
     tagline: "Comprehensive course book for mastering Ecosystems & Energy Flow"
   },
 
-  ...CURRICULUM_CATALOG_ITEMS,
+  ...OTHER_CURRICULUM_CATALOG_ITEMS,
   // --- LEADERSHIP & COMMUNICATION ---
   {
     id: "strategic-storytelling-for-executives",
@@ -1889,12 +1894,22 @@ export function getCourseBySlug(slug: string): any {
     takeaway: `Master ${item.title || 'this module'} to elevate performance in ${catalogItem.category}.`
   }));
 
+  const flagshipMaterials =
+    PHASE1_FLAGSHIP_MATERIALS[effectiveSlug] ||
+    PHASE1_FLAGSHIP_MATERIALS[cleanSlug] ||
+    PHASE1_FLAGSHIP_MATERIALS[catalogItem.id];
+
+  const existingMaterials = {
+    notes: customNotes,
+    ...(flagshipMaterials || {}),
+  };
+
   const generatedMaterials = generate100XCourseMaterials(
     catalogItem.title,
     catalogItem.category,
     catalogItem.description,
     lessonCount,
-    { notes: customNotes }
+    existingMaterials
   );
 
   return {

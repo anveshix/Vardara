@@ -1,3 +1,5 @@
+import { PHASE1_AI_ERA_COURSES } from './phase1Curriculum';
+
 export interface SyllabusTopic {
   lesson_number?: number;
   week?: number;
@@ -722,6 +724,7 @@ export const GRADUATE_PROFESSIONAL_COURSES: CurriculumCourse[] = [
 ];
 
 export const ALL_CURRICULUM_COURSES: CurriculumCourse[] = [
+  ...PHASE1_AI_ERA_COURSES,
   ...INTERMEDIATE_PLUS2_COURSES,
   ...GRADUATE_PROFESSIONAL_COURSES
 ];

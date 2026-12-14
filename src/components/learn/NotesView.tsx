@@ -267,6 +267,50 @@ export default function NotesView({ notes, courseInfo, onAskTutor }: NotesViewPr
                       )}
                     </div>
 
+                    {/* Common Mistakes */}
+                    {section.commonMistakes && section.commonMistakes.length > 0 && (
+                      <div className="bg-rose-50/60 p-3.5 rounded-xl border border-rose-200/80 space-y-2">
+                        <h4 className="text-xs uppercase tracking-wider font-bold text-rose-900 flex items-center gap-1.5">
+                          <span>⚠️</span> Common Mistakes to Avoid
+                        </h4>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                          {section.commonMistakes.map((m: string, i: number) => (
+                            <div key={i} className="bg-white/90 p-2 rounded-lg border border-rose-100 text-xs text-rose-950/90 font-medium">
+                              • {m}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Practice Drill */}
+                    {section.practiceDrill && section.practiceDrill.steps?.length > 0 && (
+                      <div className="bg-sky-50/60 p-3.5 rounded-xl border border-sky-200/80 space-y-2">
+                        <h4 className="text-xs uppercase tracking-wider font-bold text-sky-900 flex items-center gap-1.5">
+                          <span>🛠️</span> {section.practiceDrill.title || 'Practice Drill (Do This Now)'}
+                        </h4>
+                        <div className="space-y-1.5">
+                          {section.practiceDrill.steps.map((s: string, i: number) => (
+                            <div key={i} className="bg-white/90 p-2 rounded-lg border border-sky-100 text-xs text-sky-950/90 font-medium">
+                              {s}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Quick Template */}
+                    {section.quickTemplate?.content && (
+                      <div className="bg-pine/5 p-3.5 rounded-xl border border-pine/15 space-y-2">
+                        <h4 className="text-xs uppercase tracking-wider font-bold text-pine flex items-center gap-1.5">
+                          <span>📋</span> {section.quickTemplate.title || 'Quick Template / Script'}
+                        </h4>
+                        <pre className="bg-white p-3 rounded-lg border border-linden/80 text-xs text-pine whitespace-pre-wrap font-mono leading-relaxed">
+                          {section.quickTemplate.content}
+                        </pre>
+                      </div>
+                    )}
+
                     {/* Reflective Self-Audit Checklist */}
                     {section.selfAudit && section.selfAudit.checklist && (
                       <div className="bg-parchment p-3.5 rounded-xl border border-linden/80 space-y-2">

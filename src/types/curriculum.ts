@@ -28,6 +28,15 @@ export interface NoteSection {
   takeaway?: string;
   formulaOrMetric?: string;
   selfAudit?: NoteSelfAudit;
+  commonMistakes?: string[];
+  practiceDrill?: {
+    title?: string;
+    steps: string[];
+  };
+  quickTemplate?: {
+    title?: string;
+    content: string;
+  };
 }
 
 export interface FlashcardItem {

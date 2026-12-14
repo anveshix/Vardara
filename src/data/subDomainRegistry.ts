@@ -30,6 +30,15 @@ export interface DeepNoteSection {
   takeaway: string;
   formulaOrMetric?: string;
   selfAudit?: DeepSelfAudit;
+  commonMistakes?: string[];
+  practiceDrill?: {
+    title?: string;
+    steps: string[];
+  };
+  quickTemplate?: {
+    title?: string;
+    content: string;
+  };
 }
 
 export interface DeepQuizQuestion {
@@ -83,8 +92,11 @@ export function shuffleOptions(options: string[], correctIndex: number): { shuff
   return { shuffled, newCorrectIndex };
 }
 
+import { PHASE1_DEEP_NOTES } from './phase1DeepNotes';
+
 // Specialized Sub-Domain Knowledge Modules
 const SUB_DOMAIN_REGISTRY: Record<string, DeepNoteSection[]> = {
+  ...PHASE1_DEEP_NOTES,
   negotiation: [
     {
       title: 'Principled Negotiation & BATNA Architecture',
@@ -248,18 +260,32 @@ const SUB_DOMAIN_REGISTRY: Record<string, DeepNoteSection[]> = {
 
 // Returns enriched notes tailored to the exact topic
 export function getEnrichedNotesForTopic(topic: string, count: number = 8): DeepNoteSection[] {
-  const normalized = topic.toLowerCase();
-  
-  // Check sub-domain matches
+  const normalized = topic.toLowerCase().replace(/[-_/,&]+/g, ' ').replace(/\s+/g, ' ').trim();
+
+  // Check sub-domain matches (supports hyphen/space/underscore variants)
   for (const [key, list] of Object.entries(SUB_DOMAIN_REGISTRY)) {
-    if (normalized.includes(key)) {
+    const normalizedKey = key.toLowerCase().replace(/[-_/,&]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const keyWords = normalizedKey.split(' ').filter(Boolean);
+    const matches =
+      normalized.includes(normalizedKey) ||
+      (keyWords.length > 1 && keyWords.every((w) => normalized.includes(w)));
+
+    if (matches) {
       // Repeat or expand to reach count
       const result: DeepNoteSection[] = [];
       for (let i = 0; i < count; i++) {
-        const item = list[i % list.length];
+        const base = list[i % list.length];
+        const cycle = Math.floor(i / list.length);
+        const suffixes = [
+          '',
+          ' — Workplace Application',
+          ' — Advanced Practice & Reflection',
+          ' — Mastery Capstone'
+        ];
+        const suffix = suffixes[cycle] || ` — Advanced Track ${cycle + 1}`;
         result.push({
-          ...item,
-          title: `Module ${i + 1}: ${item.title}`
+          ...base,
+          title: `Module ${i + 1}: ${base.title}${suffix}`,
         });
       }
       return result;
