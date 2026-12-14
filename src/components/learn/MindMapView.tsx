@@ -35,6 +35,42 @@ export interface MindMapData {
   }[];
 }
 
+function normalizeMindMap(input: any): MindMapData {
+  if (!input) return { title: 'Mind Map', branches: [] };
+  // Already in expected shape
+  if (Array.isArray(input.branches)) {
+    return {
+      title: input.title || input.name || 'Mind Map',
+      branches: input.branches.map((b: any) => ({
+        name: b?.name || b?.title || 'Branch',
+        leaves: Array.isArray(b?.leaves) ? b.leaves : Array.isArray(b?.children) ? b.children.map((c: any) => c?.name || c?.title || String(c)) : [],
+        color: b?.color,
+      })),
+    };
+  }
+  // Factory/alternate shape: { name, children: [{ name, children: [{name}] }] }
+  if (Array.isArray(input.children)) {
+    return {
+      title: input.title || input.name || 'Mind Map',
+      branches: input.children.map((b: any) => ({
+        name: b?.name || b?.title || 'Branch',
+        leaves: Array.isArray(b?.children)
+          ? b.children.map((c: any) => {
+              if (typeof c === 'string') return c;
+              const leafName = c?.name || c?.title || 'Item';
+              if (Array.isArray(c?.children) && c.children.length > 0) {
+                const sub = c.children.map((g: any) => g?.name || g?.title).filter(Boolean).join(', ');
+                return sub ? `${leafName} (${sub})` : leafName;
+              }
+              return leafName;
+            })
+          : Array.isArray(b?.leaves) ? b.leaves : [],
+      })),
+    };
+  }
+  return { title: input.title || input.name || 'Mind Map', branches: [] };
+}
+
 // Color Palettes for Mind Map Customization
 const MINDMAP_PALETTES = [
   {
@@ -64,7 +100,7 @@ const MINDMAP_PALETTES = [
 ];
 
 export default function MindMapView({ mindmap: initialMindMap }: { mindmap: any }) {
-  const [mindmap, setMindmap] = useState<MindMapData>(initialMindMap || { title: 'Mind Map', branches: [] });
+  const [mindmap, setMindmap] = useState<MindMapData>(normalizeMindMap(initialMindMap));
   const [viewMode, setViewMode] = useState<'map' | 'radial' | 'spherical' | 'flow' | 'outline' | 'markdown'>('map');
   const [paletteIndex, setPaletteIndex] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
@@ -93,7 +129,7 @@ export default function MindMapView({ mindmap: initialMindMap }: { mindmap: any 
 
   useEffect(() => {
     if (initialMindMap) {
-      setMindmap(initialMindMap);
+      setMindmap(normalizeMindMap(initialMindMap));
     }
   }, [initialMindMap]);
 

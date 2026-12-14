@@ -227,6 +227,26 @@ export default function SoftSkillsCatalog() {
           </div>
         </div>
 
+        {/* Phase 1 Highlight Strip */}
+        {selectedCategory !== 'Phase 1 · AI-Era Core Skills (13-25)' && !searchQuery && (
+          <div className="bg-gradient-to-r from-moss/10 via-white to-ember/10 border border-moss/30 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="bg-moss text-white text-[10px] font-black px-2 py-1 rounded-md uppercase tracking-wider">Phase 1</span>
+              <div>
+                <p className="text-sm font-extrabold text-pine">AI-Era Core Skills (13–25) — Bhara Dukan Shelf</p>
+                <p className="text-[11px] text-pine/70 font-medium">8 complete, research-based courses: AI Literacy, Critical Thinking, Communication, Writing, Career, Money, Confidence, Time & Energy.</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => { setSelectedCategory('Phase 1 · AI-Era Core Skills (13-25)'); setSoftSkillFilter('all'); setTargetAudienceFilter('all'); }}
+              className="px-3 py-1.5 bg-pine text-white text-xs font-bold rounded-lg hover:bg-moss transition-colors cursor-pointer shrink-0"
+            >
+              Open Phase 1 (8 Courses)
+            </button>
+          </div>
+        )}
+
         {/* Optimized High-Density Course Cards Grid */}
         {filteredCourses.length === 0 ? (
           <div className="bg-white p-8 sm:p-12 rounded-xl text-center border border-linden shadow-2xs space-y-3 font-nunito">
@@ -259,17 +279,27 @@ export default function SoftSkillsCatalog() {
                       
                       {/* Left Subtle Accent Line */}
                       <div className={`absolute left-0 top-0 bottom-0 w-1.5 transition-colors ${
-                        course.is_soft_skill ? 'bg-moss group-hover:bg-ember' : 'bg-pine group-hover:bg-moss'
+                        course.category.startsWith('Phase 1')
+                          ? 'bg-ember group-hover:bg-moss'
+                          : course.is_soft_skill ? 'bg-moss group-hover:bg-ember' : 'bg-pine group-hover:bg-moss'
                       }`} />
 
                       <div className="pl-1.5 space-y-2">
                         {/* Header Badge Row */}
                         <div className="flex items-center justify-between gap-1">
-                          <span className="text-[10px] font-extrabold text-pine/80 bg-parchment px-2 py-0.5 rounded border border-linden/60 truncate max-w-[130px]">
-                            {course.category}
+                          <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded border truncate max-w-[150px] ${
+                            course.category.startsWith('Phase 1')
+                              ? 'bg-moss/10 text-moss border-moss/30'
+                              : 'text-pine/80 bg-parchment border-linden/60'
+                          }`}>
+                            {course.category.startsWith('Phase 1') ? '🚀 Phase 1 · AI-Era Core' : course.category}
                           </span>
                           
-                          {course.is_soft_skill ? (
+                          {course.category.startsWith('Phase 1') ? (
+                            <span className="bg-ember/10 text-ember border border-ember/30 text-[9px] font-black px-1.5 py-0.2 rounded uppercase tracking-wider shrink-0">
+                              13–25
+                            </span>
+                          ) : course.is_soft_skill ? (
                             <span className="bg-moss/15 text-moss border border-moss/30 text-[9px] font-black px-1.5 py-0.2 rounded uppercase tracking-wider shrink-0">
                               🌱 Soft Skill
                             </span>

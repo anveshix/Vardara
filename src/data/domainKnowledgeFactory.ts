@@ -38,6 +38,15 @@ export interface DeepChapterNote {
     prompt: string;
     checklist: string[];
   };
+  commonMistakes?: string[];
+  practiceDrill?: {
+    title?: string;
+    steps: string[];
+  };
+  quickTemplate?: {
+    title?: string;
+    content: string;
+  };
 }
 
 export interface DeepQuizQuestion {
@@ -452,11 +461,24 @@ export function generate100XCourseMaterials(
   // Check if topic matches specialized sub-domain registry first
   const specializedNotes = getEnrichedNotesForTopic(title, count);
   if (specializedNotes.length > 0) {
-    fullNotes = specializedNotes;
+    fullNotes = specializedNotes.map((sn, i) => {
+      const existing = fullNotes[i];
+      return {
+        ...sn,
+        title: existing?.title || sn.title,
+        definition:
+          existing?.definition && existing.definition.length > 40 && !existing.definition.startsWith(sn.definition.slice(0, 20))
+            ? existing.definition
+            : sn.definition,
+        takeaway: existing?.takeaway || sn.takeaway,
+      };
+    });
   }
 
   // Build 100X High-Yield Scenario Quizzes with Fisher-Yates Randomization
-  const fullQuiz: DeepQuizQuestion[] = Array.from({ length: count * 2 }, (_, idx) => {
+  const fullQuiz: DeepQuizQuestion[] = (existingMaterials?.quiz && existingMaterials.quiz.length >= count)
+    ? existingMaterials.quiz
+    : Array.from({ length: count * 2 }, (_, idx) => {
     const lessonNum = Math.floor(idx / 2) + 1;
     const note = fullNotes[(lessonNum - 1) % fullNotes.length];
     const isOdd = idx % 2 === 0;
@@ -506,7 +528,9 @@ export function generate100XCourseMaterials(
   });
 
   // Build 100X Spaced-Repetition Flashcards
-  const fullFlashcards: DeepFlashcard[] = Array.from({ length: count * 2 }, (_, i) => {
+  const fullFlashcards: DeepFlashcard[] = (existingMaterials?.flashcards && existingMaterials.flashcards.length >= count)
+    ? existingMaterials.flashcards
+    : Array.from({ length: count * 2 }, (_, i) => {
     const noteIndex = Math.floor(i / 2) % fullNotes.length;
     const note = fullNotes[noteIndex];
     const term = note.terms[i % note.terms.length] || `Core Principle ${i + 1}`;
@@ -520,7 +544,9 @@ export function generate100XCourseMaterials(
   });
 
   // Build Masterclass Slide Decks
-  const fullSlides: DeepSlide[] = Array.from({ length: count }, (_, i) => {
+  const fullSlides: DeepSlide[] = (existingMaterials?.slides && existingMaterials.slides.length >= count)
+    ? existingMaterials.slides
+    : Array.from({ length: count }, (_, i) => {
     const note = fullNotes[i % fullNotes.length];
     return {
       title: note.title,
@@ -537,19 +563,17 @@ export function generate100XCourseMaterials(
     };
   });
 
-  // Build Deep Multi-Branch Mind Map
+  // Build Deep Multi-Branch Mind Map (normalized to MindMapView shape)
   const mindMap = existingMaterials?.mindMap || {
-    name: title,
-    children: fullNotes.slice(0, 6).map((n) => ({
+    title,
+    branches: fullNotes.slice(0, 8).map((n) => ({
       name: n.title.replace(/^Module \d+:\s*/, ''),
-      children: n.terms.map((t: string) => ({
-        name: t,
-        children: [
-          { name: 'Theoretical Principle' },
-          { name: 'Implementation Protocol' }
-        ]
-      }))
-    }))
+      leaves: [
+        ...(n.terms?.slice(0, 4) || []),
+        n.framework?.name ? `Framework: ${n.framework.name}` : 'Framework: Verdara Action Protocol',
+        n.formulaOrMetric ? `Metric: ${n.formulaOrMetric.slice(0, 70)}` : `Takeaway: ${(n.takeaway || '').slice(0, 70)}`,
+      ].filter(Boolean),
+    })),
   };
 
   return {
