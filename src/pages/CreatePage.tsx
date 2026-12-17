@@ -4,16 +4,12 @@ import DocConverter from '../components/convert/DocConverter';
 import ChatTutor from '../components/learn/ChatTutor';
 
 export default function CreatePage() {
-  const [isLeftOpen, setIsLeftOpen] = useState(true);
+  const [isLeftOpen, setIsLeftOpen] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches);
   const [isRightOpen, setIsRightOpen] = useState(false);
   const [activeSourceIndex, setActiveSourceIndex] = useState(0);
 
-  // Quick sources list simulation for Notebook feel
-  const sources = [
-    { title: 'Current Workspace Source', type: 'Doc', status: 'Active', icon: '📄' },
-    { title: 'Soft Skills Core Concepts', type: 'Guide', status: 'Ready', icon: '💡' },
-    { title: 'Curriculum Outline & Notes', type: 'Notes', status: 'Ready', icon: '📝' },
-  ];
+  // The current source is kept by DocConverter; do not show demo rows as real files.
+  const sources: { title: string; type: string; status: string; icon: string }[] = [];
 
   const isDistractionFree = !isLeftOpen && !isRightOpen;
 
@@ -36,7 +32,13 @@ export default function CreatePage() {
         {/* Left Title & Status */}
         <div className="flex items-center gap-2">
           <button
-            onClick={() => setIsLeftOpen(!isLeftOpen)}
+            aria-expanded={isLeftOpen}
+            aria-controls="notebook-sources-panel"
+            onClick={() => {
+              const nextOpen = !isLeftOpen;
+              setIsLeftOpen(nextOpen);
+              if (nextOpen && window.matchMedia('(max-width: 767px)').matches) setIsRightOpen(false);
+            }}
             className={`p-1 rounded-lg text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer ${
               isLeftOpen ? 'bg-moss/15 text-moss border border-moss/30' : 'bg-parchment text-pine hover:bg-linden/50'
             }`}
@@ -82,7 +84,13 @@ export default function CreatePage() {
 
           {/* Right AI Assistant Toggle */}
           <button
-            onClick={() => setIsRightOpen(!isRightOpen)}
+            aria-expanded={isRightOpen}
+            aria-controls="ai-tutor-panel"
+            onClick={() => {
+              const nextOpen = !isRightOpen;
+              setIsRightOpen(nextOpen);
+              if (nextOpen && window.matchMedia('(max-width: 767px)').matches) setIsLeftOpen(false);
+            }}
             className={`p-1 px-2.5 rounded-lg text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer ${
               isRightOpen ? 'bg-moss/15 text-moss border border-moss/30' : 'bg-parchment text-pine hover:bg-linden/50'
             }`}
@@ -97,11 +105,16 @@ export default function CreatePage() {
 
       {/* Main 3-Column Workspace Canvas */}
       <div className="flex-1 flex overflow-hidden p-2 gap-2 relative">
+        {(isLeftOpen || isRightOpen) && (
+          <button type="button" aria-label="Close side panel" onClick={() => { setIsLeftOpen(false); setIsRightOpen(false); }} className="fixed inset-0 z-20 bg-pine/25 md:hidden" />
+        )}
         
         {/* Left Column: Collapsible Notebook Sources Panel */}
-        <aside 
+        <aside
+          id="notebook-sources-panel"
+          aria-label="Notebook sources"
           className={`bg-white rounded-xl border border-linden/80 flex flex-col transition-all duration-300 overflow-hidden shadow-2xs ${
-            isLeftOpen ? 'w-64 sm:w-72 opacity-100' : 'w-0 opacity-0 pointer-events-none p-0 border-none'
+            isLeftOpen ? 'absolute inset-y-2 left-2 z-30 w-[min(18rem,calc(100vw-1rem))] md:relative md:inset-auto md:z-auto md:w-64 lg:w-72 opacity-100' : 'w-0 opacity-0 pointer-events-none p-0 border-none'
           }`}
         >
           {/* Panel Header */}
@@ -116,27 +129,27 @@ export default function CreatePage() {
 
           {/* Sources List */}
           <div className="p-2 space-y-1.5 flex-1 overflow-y-auto">
-            {sources.map((src, i) => (
+            {sources.length === 0 ? (
+              <div role="status" className="rounded-xl border border-dashed border-linden bg-parchment/40 px-3 py-6 text-center">
+                <FileText size={21} className="mx-auto text-moss" />
+                <p className="mt-2 text-xs font-extrabold text-pine">No source files yet</p>
+                <p className="mt-1 text-[11px] leading-5 text-pine/65">Add a file in the workspace to create your first notebook.</p>
+              </div>
+            ) : sources.map((src, i) => (
               <button
                 key={i}
                 onClick={() => setActiveSourceIndex(i)}
                 className={`w-full p-2 rounded-lg text-left transition-all flex items-start gap-2 cursor-pointer border ${
-                  activeSourceIndex === i 
-                    ? 'bg-moss/10 border-moss/40 shadow-2xs' 
-                    : 'bg-parchment/30 border-linden/60 hover:bg-linden/30'
+                  activeSourceIndex === i ? 'bg-moss/10 border-moss/40 shadow-2xs' : 'bg-parchment/30 border-linden/60 hover:bg-linden/30'
                 }`}
               >
                 <span className="text-base">{src.icon}</span>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
                     <h4 className="font-bold text-xs text-pine truncate">{src.title}</h4>
-                    {activeSourceIndex === i && (
-                      <CheckCircle2 size={12} className="text-moss shrink-0" />
-                    )}
+                    {activeSourceIndex === i && <CheckCircle2 size={12} className="text-moss shrink-0" />}
                   </div>
-                  <p className="text-[10px] text-pine/60 flex items-center gap-1 mt-0.5">
-                    <span>{src.type}</span> • <span className="text-moss font-semibold">{src.status}</span>
-                  </p>
+                  <p className="text-[10px] text-pine/60 flex items-center gap-1 mt-0.5"><span>{src.type}</span> • <span className="text-moss font-semibold">{src.status}</span></p>
                 </div>
               </button>
             ))}
@@ -147,7 +160,7 @@ export default function CreatePage() {
                 <Sparkles size={13} /> Notebook Tip
               </span>
               <p className="text-pine/80 leading-snug">
-                Upload PDFs, notes, or web articles into your source panel to generate customized notes, mind maps, quizzes, and slide decks instantly.
+                Add a file or paste text in the workspace to build a notebook. Your source stays in the current session while you create materials.
               </p>
             </div>
           </div>
@@ -174,9 +187,11 @@ export default function CreatePage() {
         </main>
 
         {/* Right Column: Collapsible AI Studio Tutor & Notes Assistant Panel */}
-        <aside 
+        <aside
+          id="ai-tutor-panel"
+          aria-label="AI tutor"
           className={`bg-white rounded-xl border border-linden/80 flex flex-col transition-all duration-300 overflow-hidden shadow-2xs ${
-            isRightOpen ? 'w-72 sm:w-80 opacity-100' : 'w-0 opacity-0 pointer-events-none p-0 border-none'
+            isRightOpen ? 'absolute inset-y-2 right-2 z-30 w-[min(20rem,calc(100vw-1rem))] md:relative md:inset-auto md:z-auto md:w-72 lg:w-80 opacity-100' : 'w-0 opacity-0 pointer-events-none p-0 border-none'
           }`}
         >
           <ChatTutor compact={true} />

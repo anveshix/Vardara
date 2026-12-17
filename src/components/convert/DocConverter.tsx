@@ -1,3 +1,4 @@
+import { apiFetch, isApiConfigured, API_UNAVAILABLE_MESSAGE } from '../../lib/api';
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { UploadCloud, CheckCircle2, Loader2, ArrowRight, AlertTriangle, RefreshCw, ArrowLeft } from 'lucide-react';
@@ -261,13 +262,13 @@ export default function DocConverter() {
       if (file) {
         const formData = new FormData();
         formData.append('file', file);
-        extractRes = await fetch('/api/extract', {
+        extractRes = await apiFetch('/api/extract', {
           method: 'POST',
           body: formData,
           signal: controller.signal,
         });
       } else {
-        extractRes = await fetch('/api/extract', {
+        extractRes = await apiFetch('/api/extract', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(isUrl ? { url: trimmedInput } : { text: trimmedInput }),
@@ -286,7 +287,7 @@ export default function DocConverter() {
       setProgressPercent(60);
       setProcessingStatus('Synthesizing chapters, frameworks, flashcards, and quiz...');
 
-      const generateRes = await fetch('/api/generate-materials', {
+      const generateRes = await apiFetch('/api/generate-materials', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ summary, level }),
@@ -352,6 +353,11 @@ export default function DocConverter() {
       </div>
 
       <div className="p-2.5 sm:p-4 flex-1 overflow-y-auto">
+        {!isApiConfigured() && (
+          <div role="status" className="mb-3 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold leading-5 text-amber-950">
+            {API_UNAVAILABLE_MESSAGE}
+          </div>
+        )}
         <AnimatePresence mode="wait">
           {step === 1 && (
             <motion.div
@@ -466,7 +472,9 @@ export default function DocConverter() {
                 <button
                   type="button"
                   onClick={processFile}
-                  className="bg-moss text-white px-6 py-1.5 rounded-full text-xs sm:text-sm font-bold shadow-xs flex items-center gap-1.5 hover:bg-pine transition-all cursor-pointer"
+                  disabled={!isApiConfigured()}
+                  title={!isApiConfigured() ? API_UNAVAILABLE_MESSAGE : undefined}
+                  className="bg-moss text-white px-6 py-1.5 rounded-full text-xs sm:text-sm font-bold shadow-xs flex items-center gap-1.5 hover:bg-pine transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   ✨ Generate Materials
                 </button>

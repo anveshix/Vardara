@@ -4,11 +4,22 @@ import { motion, AnimatePresence } from 'motion/react';
 import { CATALOG_COURSES } from '../data/allCourses';
 import { BookOpen, Search, Filter, Sparkles, Tag, CheckCircle2, X } from 'lucide-react';
 
+type AgeTrack = '13-15' | '16-18' | '19-22' | '23-25';
+
+function courseSupportsAgeTrack(course: (typeof CATALOG_COURSES)[number], age: AgeTrack): boolean {
+  // Phase 1/2 are explicitly designed for the full 13–25 learner range.
+  if (course.category.startsWith('Phase 1') || course.category.startsWith('Phase 2')) return true;
+  const audience = course.target_audience_level || '';
+  if (audience.startsWith('Intermediate')) return age === '16-18' || age === '19-22';
+  if (audience.startsWith('Graduate')) return age === '23-25';
+  return false;
+}
+
 export default function SoftSkillsCatalog() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [softSkillFilter, setSoftSkillFilter] = useState<'all' | 'soft' | 'functional'>('all');
-  const [targetAudienceFilter, setTargetAudienceFilter] = useState<'all' | 'Intermediate / +2 Level' | 'Graduate / Professional Level'>('all');
+  const [ageTrackFilter, setAgeTrackFilter] = useState<'all' | '13-15' | '16-18' | '19-22' | '23-25'>('all');
   const [sortBy, setSortBy] = useState<'title' | 'lessons' | 'category'>('title');
 
   // Extract unique categories sorted alphabetically
@@ -38,19 +49,17 @@ export default function SoftSkillsCatalog() {
         softSkillFilter === 'soft' ? course.is_soft_skill :
         !course.is_soft_skill;
 
-      // 4. Target Audience Level Filter
-      const matchesAudience = 
-        targetAudienceFilter === 'all' ? true :
-        course.target_audience_level === targetAudienceFilter;
+      // 4. Age-stage fit. Unknown legacy audience metadata is not guessed into an age band.
+      const matchesAge = ageTrackFilter === 'all' || courseSupportsAgeTrack(course, ageTrackFilter);
 
-      return matchesSearch && matchesCategory && matchesSoftSkill && matchesAudience;
+      return matchesSearch && matchesCategory && matchesSoftSkill && matchesAge;
     }).sort((a, b) => {
       if (sortBy === 'lessons') return b.lessons - a.lessons;
       if (sortBy === 'category') return a.category.localeCompare(b.category);
       if (sortBy === 'title') return a.title.localeCompare(b.title);
       return 0;
     });
-  }, [searchQuery, selectedCategory, softSkillFilter, targetAudienceFilter, sortBy]);
+  }, [searchQuery, selectedCategory, softSkillFilter, ageTrackFilter, sortBy]);
 
   const totalSoftSkillsCount = useMemo(() => CATALOG_COURSES.filter(c => c.is_soft_skill).length, []);
 
@@ -58,7 +67,7 @@ export default function SoftSkillsCatalog() {
     setSearchQuery('');
     setSelectedCategory('All');
     setSoftSkillFilter('all');
-    setTargetAudienceFilter('all');
+    setAgeTrackFilter('all');
     setSortBy('title');
   };
 
@@ -87,7 +96,7 @@ export default function SoftSkillsCatalog() {
           </div>
 
           <div className="flex items-center gap-2">
-            {(selectedCategory !== 'All' || softSkillFilter !== 'all' || targetAudienceFilter !== 'all' || searchQuery) && (
+            {(selectedCategory !== 'All' || softSkillFilter !== 'all' || ageTrackFilter !== 'all' || searchQuery) && (
               <button
                 onClick={resetAllFilters}
                 className="text-xs font-bold text-ember hover:bg-ember/10 px-2.5 py-1 rounded-lg border border-ember/30 transition-all flex items-center gap-1 cursor-pointer"
@@ -112,6 +121,7 @@ export default function SoftSkillsCatalog() {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-moss" size={15} />
               <input
                 type="text"
+                aria-label="Search courses, skills, or topics"
                 placeholder="Search courses, skills, or topics..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -158,13 +168,16 @@ export default function SoftSkillsCatalog() {
             {/* Target Audience Dropdown */}
             <div className="md:col-span-2">
               <select
-                value={targetAudienceFilter}
-                onChange={(e: any) => setTargetAudienceFilter(e.target.value)}
+                aria-label="Filter courses by learner age stage"
+                value={ageTrackFilter}
+                onChange={(e) => setAgeTrackFilter(e.target.value as typeof ageTrackFilter)}
                 className="w-full px-2.5 py-1.5 rounded-lg bg-parchment border border-linden text-pine font-bold text-xs focus:outline-none focus:border-moss cursor-pointer truncate"
               >
-                <option value="all">🎓 All Audience Levels</option>
-                <option value="Intermediate / +2 Level">Intermediate (+2)</option>
-                <option value="Graduate / Professional Level">Graduate / Professional</option>
+                <option value="all">🎓 All age tracks</option>
+                <option value="13-15">Foundation · 13–15</option>
+                <option value="16-18">Launch · 16–18</option>
+                <option value="19-22">Campus to Career · 19–22</option>
+                <option value="23-25">Pro-Edge · 23–25</option>
               </select>
             </div>
 
@@ -187,7 +200,7 @@ export default function SoftSkillsCatalog() {
           <div className="border-t border-linden/60 pt-2 space-y-1.5">
             <div className="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider text-moss">
               <span className="flex items-center gap-1">
-                <Tag size={13} /> Filter Strictly by Category:
+                <Tag size={13} /> Browse by topic
               </span>
               {selectedCategory !== 'All' && (
                 <span className="text-pine/80 font-bold lowercase normal-case">
@@ -196,7 +209,7 @@ export default function SoftSkillsCatalog() {
               )}
             </div>
 
-            <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pr-1 scrollbar-thin">
+            <div className="flex flex-nowrap gap-1.5 overflow-x-auto pb-1 pr-1 scrollbar-thin">
               {categories.map((cat) => {
                 const isSelected = selectedCategory === cat;
                 const count = cat === 'All' 
@@ -239,7 +252,7 @@ export default function SoftSkillsCatalog() {
             </div>
             <button
               type="button"
-              onClick={() => { setSelectedCategory('Phase 2 · AI-Era Growth & Market Skills (13-25)'); setSoftSkillFilter('all'); setTargetAudienceFilter('all'); }}
+              onClick={() => { setSelectedCategory('Phase 2 · AI-Era Growth & Market Skills (13-25)'); setSoftSkillFilter('all'); setAgeTrackFilter('all'); }}
               className="px-3 py-1.5 bg-amber-700 text-white text-xs font-bold rounded-lg hover:bg-amber-800 transition-colors cursor-pointer shrink-0"
             >
               Open Phase 2 (8 Courses)
@@ -259,7 +272,7 @@ export default function SoftSkillsCatalog() {
             </div>
             <button
               type="button"
-              onClick={() => { setSelectedCategory('Phase 1 · AI-Era Core Skills (13-25)'); setSoftSkillFilter('all'); setTargetAudienceFilter('all'); }}
+              onClick={() => { setSelectedCategory('Phase 1 · AI-Era Core Skills (13-25)'); setSoftSkillFilter('all'); setAgeTrackFilter('all'); }}
               className="px-3 py-1.5 bg-pine text-white text-xs font-bold rounded-lg hover:bg-moss transition-colors cursor-pointer shrink-0"
             >
               Open Phase 1 (8 Courses)
@@ -273,7 +286,7 @@ export default function SoftSkillsCatalog() {
             <div className="text-5xl">🔍</div>
             <h3 className="font-caveat text-3xl font-bold text-pine">No matching courses found</h3>
             <p className="text-xs text-pine/70 max-w-md mx-auto font-medium">
-              No courses match your active criteria for "{selectedCategory}". Try clearing your filters or selecting a different category.
+              No courses match those filters. Try a different age stage or topic, or clear the filters to see the full library.
             </p>
             <button
               onClick={resetAllFilters}

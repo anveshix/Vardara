@@ -1,3 +1,4 @@
+import { apiFetch, isApiConfigured, API_UNAVAILABLE_MESSAGE } from '../../lib/api';
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
@@ -231,7 +232,7 @@ export default function SlideViewer({ slides: initialSlides }: { slides: any[] }
     setVideoState('generating');
     try {
       const summaryText = slides.map((s) => s.title + ' ' + s.content.join(' ')).join('. ');
-      const res = await fetch('/api/generate-video', {
+      const res = await apiFetch('/api/generate-video', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt: `Educational animated summary of: ${summaryText.substring(0, 500)}` }),
@@ -248,7 +249,7 @@ export default function SlideViewer({ slides: initialSlides }: { slides: any[] }
       const interval = window.setInterval(async () => {
         attempts += 1;
         try {
-          const statusRes = await fetch('/api/video-status', {
+          const statusRes = await apiFetch('/api/video-status', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ operationName }),
@@ -617,8 +618,9 @@ export default function SlideViewer({ slides: initialSlides }: { slides: any[] }
 
             {/* AI Video Summary Button */}
             <div>
+              {!isApiConfigured() && <p role="status" className="mb-2 max-w-xs text-xs leading-5 text-amber-900">{API_UNAVAILABLE_MESSAGE}</p>}
               {videoState === 'idle' ? (
-                <button onClick={generateVideo} className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-ember text-white font-bold hover:bg-amber-700 transition-all shadow-md text-xs cursor-pointer">
+                <button onClick={generateVideo} disabled={!isApiConfigured()} title={!isApiConfigured() ? API_UNAVAILABLE_MESSAGE : undefined} className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-ember text-white font-bold hover:bg-amber-700 transition-all shadow-md text-xs cursor-pointer disabled:cursor-not-allowed disabled:opacity-50">
                   <Video size={16} /> Generate Video Summary
                 </button>
               ) : videoState === 'generating' ? (

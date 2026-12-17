@@ -1,0 +1,53 @@
+name: Deploy Verdara API to Cloud Run
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'server.ts'
+      - 'server/**'
+      - 'Dockerfile'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/cloud-run-api.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloud-run-api
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    if: ${{ vars.CLOUD_RUN_DEPLOY_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+          project_id: ${{ secrets.GCP_PROJECT_ID }}
+      - name: Set up Google Cloud CLI
+        uses: google-github-actions/setup-gcloud@v2
+      - name: Deploy Express API
+        run: >-
+          gcloud run deploy vardara-api
+          --source .
+          --project "$GCP_PROJECT_ID"
+          --region "${GCP_REGION}"
+          --platform managed
+          --allow-unauthenticated
+          --port 8080
+          --memory 1Gi
+          --cpu 1
+          --timeout 900
+          --set-env-vars "NODE_ENV=production,ALLOWED_ORIGINS=https://anveshix.github.io"
+          --set-secrets "GEMINI_API_KEY=GEMINI_API_KEY:latest"
+          --quiet
+        env:
+          GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+          GCP_REGION: ${{ vars.GCP_REGION || 'asia-south1' }}

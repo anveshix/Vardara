@@ -50,11 +50,11 @@ export interface DeepChapterNote {
 }
 
 export interface DeepQuizQuestion {
-  id: number;
+  id?: number;
   lessonId: number;
   question: string;
   options: string[];
-  correctAnswer: number;
+  correctAnswer: number | string;
   explanation: string;
   difficulty?: 'Foundational' | 'Analytical' | 'Executive';
 }

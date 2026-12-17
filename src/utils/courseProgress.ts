@@ -81,7 +81,8 @@ export function isLessonUnlocked(courseId: string, lessonId: number): boolean {
 export function markLessonQuizPassed(
   courseId: string,
   lessonId: number,
-  scorePercentage: number
+  scorePercentage: number,
+  totalLessons = Number.POSITIVE_INFINITY
 ): CourseProgressData {
   const progress = getCourseProgress(courseId);
 
@@ -92,7 +93,7 @@ export function markLessonQuizPassed(
     progress.completedLessons.push(lessonId);
   }
   progress.scores[lessonId] = Math.max(progress.scores[lessonId] || 0, scorePercentage);
-  progress.activeLessonId = lessonId + 1;
+  progress.activeLessonId = Math.min(lessonId + 1, totalLessons);
 
   saveCourseProgress(progress);
   return progress;

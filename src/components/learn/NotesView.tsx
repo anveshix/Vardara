@@ -94,9 +94,12 @@ export default function NotesView({ notes, courseInfo, onAskTutor }: NotesViewPr
             }`}
           >
             {/* Collapsible Module Title Header */}
-            <div 
+            <button
+              type="button"
+              aria-expanded={!isCollapsed}
+              aria-controls={`note-section-${idx}`}
               onClick={() => toggleSection(idx)}
-              className="p-3.5 sm:p-4 flex items-center justify-between cursor-pointer select-none hover:bg-parchment/30 rounded-t-xl transition-colors border-b border-linden/40"
+              className="w-full p-3.5 sm:p-4 flex items-center justify-between text-left cursor-pointer select-none hover:bg-parchment/30 rounded-t-xl transition-colors border-b border-linden/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-moss"
             >
               <div className="flex items-center gap-2.5">
                 <span className="w-7 h-7 rounded-lg bg-moss/15 text-pine flex items-center justify-center font-bold text-xs">
@@ -111,19 +114,17 @@ export default function NotesView({ notes, courseInfo, onAskTutor }: NotesViewPr
                 <span className="text-xs font-bold text-pine/60 hidden sm:inline">
                   {isCollapsed ? 'Expand Chapter' : 'Collapse Chapter'}
                 </span>
-                <button
-                  type="button"
-                  className="p-1.5 rounded-lg bg-parchment border border-linden text-pine hover:bg-linden/50 transition-colors"
-                >
+                <span aria-hidden="true" className="p-1.5 rounded-lg bg-parchment border border-linden text-pine">
                   {isCollapsed ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
-                </button>
+                </span>
               </div>
-            </div>
+            </button>
 
             {/* Collapsible Content Body */}
             <AnimatePresence initial={false}>
               {!isCollapsed && (
                 <motion.div
+                  id={`note-section-${idx}`}
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: 'auto' }}
                   exit={{ opacity: 0, height: 0 }}

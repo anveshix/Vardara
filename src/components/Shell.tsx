@@ -1,7 +1,7 @@
 import { ReactNode, useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { getRandomQuote, EducationalQuote } from '../data/quotes';
-import { RefreshCw, Sparkles, BookOpen, ChevronUp, ChevronDown, Quote, LogIn, LogOut, User } from 'lucide-react';
+import { RefreshCw, Sparkles, BookOpen, GraduationCap, ChevronUp, ChevronDown, Quote, LogIn, LogOut, User } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 
 const SproutIcon = () => (
@@ -86,6 +86,18 @@ export default function Shell({ children }: { children: ReactNode }) {
               <span>Soft Skills</span>
             </Link>
 
+            <Link
+              to="/learn"
+              aria-label="My learning"
+              title="My learning"
+              className={`p-1.5 sm:px-2.5 sm:py-1 rounded-full border flex items-center gap-1 text-xs font-bold transition-colors ${
+                location.pathname === '/learn' ? 'bg-pine text-white border-pine' : 'text-pine bg-white/60 border-linden hover:bg-linden/50'
+              }`}
+            >
+              <GraduationCap size={14} />
+              <span className="hidden lg:inline">My learning</span>
+            </Link>
+
             {authReady && (
               user ? (
                 <div className="flex items-center gap-1.5 pl-1 border-l border-linden/80">
@@ -117,11 +129,13 @@ export default function Shell({ children }: { children: ReactNode }) {
                 <button
                   type="button"
                   onClick={signInWithGoogle}
+                  aria-label="Sign in to sync learning progress"
+                  title="Sign in to sync learning progress"
                   disabled={signingIn}
                   className="px-2.5 py-0.5 sm:py-1 rounded-full bg-pine hover:bg-moss text-white text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-60 shadow-2xs"
                 >
                   <LogIn size={12} />
-                  <span>{signingIn ? 'Signing in...' : 'Sign In'}</span>
+                  <span className="hidden sm:inline">{signingIn ? 'Signing in...' : 'Sign in to sync'}</span>
                 </button>
               )
             )}

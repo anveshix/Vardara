@@ -1,3 +1,4 @@
+import { apiFetch, isApiConfigured, API_UNAVAILABLE_MESSAGE } from '../../lib/api';
 import { useState } from 'react';
 import { Calendar, Clock, Target, CheckCircle2, BookOpen, Sparkles, RefreshCw, Printer, Copy, Users, FileText, Award } from 'lucide-react';
 import { exportPDF } from '../../utils/downloadHelper';
@@ -153,7 +154,7 @@ export default function LessonPlanner({
 
     setIsGenerating(true);
     try {
-      const res = await fetch('/api/generate-lesson-plan', {
+      const res = await apiFetch('/api/generate-lesson-plan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -204,6 +205,7 @@ export default function LessonPlanner({
 
   return (
     <div className="flex flex-col space-y-4 font-nunito text-pine">
+      {!isApiConfigured() && <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-950">{API_UNAVAILABLE_MESSAGE}</p>}
       {/* Control Toolbar */}
       <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-linden/80 shadow-2xs flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[280px]">
@@ -241,7 +243,8 @@ export default function LessonPlanner({
           <button
             type="button"
             onClick={handleGenerateAI}
-            disabled={isGenerating}
+            disabled={!isApiConfigured() || isGenerating}
+            title={!isApiConfigured() ? API_UNAVAILABLE_MESSAGE : undefined}
             className="bg-moss hover:bg-pine text-white px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer disabled:opacity-50"
           >
             {isGenerating ? <RefreshCw size={13} className="animate-spin" /> : <Sparkles size={13} />}
