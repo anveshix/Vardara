@@ -1,13 +1,14 @@
 import { motion } from 'motion/react';
-import { ArrowDown, ArrowRight, ArrowUpRight, BookOpen, Brain, Check, Compass, GraduationCap, Leaf, Sparkles, Target, WandSparkles } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUpRight, BookOpen, Check, Leaf, Sparkles, WandSparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { CATALOG_COURSES } from '../data/allCourses';
+import seedSproutBloomImage from '../assets/seed-sprout-bloom.png';
 
 const journeys = [
-  { age: '13–15', name: 'Foundation', description: 'Build your roots', icon: Leaf },
-  { age: '16–18', name: 'Launch', description: 'Try ideas in the real world', icon: Compass },
-  { age: '19–22', name: 'Campus to Career', description: 'Turn strengths into momentum', icon: GraduationCap },
-  { age: '23–25', name: 'Pro-Edge', description: 'Lead with skill and judgment', icon: Target },
+  { age: '13–15', name: 'Foundation', stage: 'Seed' },
+  { age: '16–18', name: 'Launch', stage: 'Sprout' },
+  { age: '19–22', name: 'Campus to Career', stage: 'Grow' },
+  { age: '23–25', name: 'Pro-Edge', stage: 'Bloom' },
 ];
 
 const featured = CATALOG_COURSES.filter((course) =>
@@ -26,68 +27,51 @@ export default function LandingPage() {
   return (
     <div className="relative isolate overflow-hidden bg-[#F8F7F2] text-pine">
       {/* Hero */}
-      <section className="relative overflow-hidden bg-[#123C32] text-white">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-36 -top-48 h-[34rem] w-[34rem] rounded-full border border-white/10" />
-        <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-32 h-[27rem] w-[27rem] rounded-full border border-white/10" />
-        <div aria-hidden="true" className="pointer-events-none absolute bottom-[-12rem] left-[38%] h-[25rem] w-[25rem] rounded-full bg-[#52B788]/15 blur-3xl" />
+      <section className="relative overflow-hidden bg-[#F8F7F2] text-pine">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-28 h-[31rem] w-[31rem] rounded-full bg-[#D8F3DC]/50 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute bottom-0 left-0 h-48 w-full bg-gradient-to-t from-white/50 to-transparent" />
 
-        <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-5 pb-16 pt-14 sm:px-8 sm:pb-20 sm:pt-20 lg:min-h-[510px] lg:grid-cols-[1.15fr_.85fr] lg:gap-16 lg:px-10">
+        <div className="relative mx-auto grid max-w-7xl items-center gap-8 px-5 pb-12 pt-12 sm:px-8 sm:pb-16 sm:pt-16 lg:min-h-[510px] lg:grid-cols-[.9fr_1.1fr] lg:gap-10 lg:px-10">
           <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55 }}>
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#95D5B2]/25 bg-white/[0.07] px-3.5 py-2 text-xs font-bold tracking-wide text-[#B7E4C7]">
+            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#347456]/15 bg-white/80 px-3.5 py-2 text-xs font-bold tracking-wide text-[#347456] shadow-sm">
               <Sparkles size={14} /> A practical growth platform for ages 13–25
             </div>
-            <h1 className="max-w-3xl text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl lg:text-[4.15rem]">
-              Grow the skills that make <span className="text-[#95D5B2]">everything else</span> possible.
+            <h1 className="max-w-2xl text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl lg:text-[3.8rem]">
+              Grow the skills that make <span className="text-[#2D8A5D]">everything else</span> possible.
             </h1>
-            <p className="mt-6 max-w-xl text-base leading-7 text-white/75 sm:text-lg">
-              Learn people skills, money sense, leadership and AI-era judgment through clear lessons, real situations and small actions you can use today.
+            <p className="mt-6 max-w-xl text-base leading-7 text-pine/75 sm:text-lg">
+              Like a seed becoming a strong plant, build people skills, money sense, leadership and AI-era judgment one practical step at a time.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link to="/soft-skills" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#F4A261] px-5 py-3 font-extrabold text-[#19352D] shadow-lg shadow-black/10 transition hover:-translate-y-0.5 hover:bg-[#F6B179] focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-[#123C32]">
+              <Link to="/soft-skills" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#2D6A4F] px-5 py-3 font-extrabold text-white shadow-lg shadow-[#123C32]/15 transition hover:-translate-y-0.5 hover:bg-[#245840] focus:outline-none focus:ring-2 focus:ring-[#2D6A4F] focus:ring-offset-2">
                 Explore the course library <ArrowRight size={17} />
               </Link>
-              <Link to="/create" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/[0.06] px-5 py-3 font-bold text-white transition hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white">
+              <Link to="/create" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#2D6A4F]/20 bg-white/80 px-5 py-3 font-bold text-[#245840] transition hover:bg-white focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]">
                 <WandSparkles size={17} /> Open the learning studio
               </Link>
             </div>
-            <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-white/70">
-              <span className="inline-flex items-center gap-1.5"><Check size={15} className="text-[#95D5B2]" /> Practical, not just theory</span>
-              <span className="inline-flex items-center gap-1.5"><Check size={15} className="text-[#95D5B2]" /> Learn at your own pace</span>
+            <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold text-pine/65">
+              <span className="inline-flex items-center gap-1.5"><Check size={15} className="text-[#2D8A5D]" /> Practical, not just theory</span>
+              <span className="inline-flex items-center gap-1.5"><Check size={15} className="text-[#2D8A5D]" /> Learn at your own pace</span>
             </div>
           </motion.div>
 
-          <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6, delay: 0.12 }} className="relative mx-auto w-full max-w-md">
-            <div className="absolute -inset-5 rounded-[2.5rem] bg-[#95D5B2]/10 blur-2xl" />
-            <div className="relative rounded-[2rem] border border-white/15 bg-[#F8F7F2] p-5 text-pine shadow-2xl shadow-black/20 sm:p-7">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-xs font-extrabold uppercase tracking-[.18em] text-[#548C70]">Your growth path</p>
-                  <h2 className="mt-1 text-2xl font-extrabold tracking-tight">Seed → Sprout → Bloom</h2>
-                </div>
-                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#D8F3DC] text-[#2D6A4F]"><Brain size={25} /></div>
-              </div>
-              <p className="mt-2 text-sm leading-6 text-pine/65">A clear next step at every age—not a one-size-fits-all course list.</p>
-              <div className="mt-6 space-y-3">
-                {journeys.map((step, index) => {
-                  const Icon = step.icon;
-                  return (
-                    <div key={step.name} className="flex items-center gap-3 rounded-2xl border border-[#E4E8DF] bg-white px-3.5 py-3">
-                      <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${index === 3 ? 'bg-[#FCE8D5] text-[#B25E2B]' : 'bg-[#E8F3E9] text-[#347456]'}`}><Icon size={19} /></div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-baseline gap-x-2"><span className="font-extrabold">{step.name}</span><span className="text-xs font-semibold text-pine/50">Ages {step.age}</span></div>
-                        <p className="mt-0.5 truncate text-xs text-pine/60">{step.description}</p>
-                      </div>
-                      <span className="text-xs font-black text-[#8AA99A]">0{index + 1}</span>
-                    </div>
-                  );
-                })}
-              </div>
-              <div className="mt-5 flex items-center justify-between rounded-xl bg-[#EAF2E9] px-4 py-3">
-                <span className="text-sm font-bold text-pine/75">Built for real-life progress</span>
-                <span className="flex items-center gap-1 text-xs font-extrabold text-[#347456]"><Leaf size={14} /> Keep growing</span>
-              </div>
+          <motion.figure initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6, delay: 0.12 }} className="relative mx-auto w-full max-w-[690px]">
+            <div className="absolute -inset-4 rounded-[2rem] bg-[#95D5B2]/25 blur-2xl" />
+            <div className="relative overflow-hidden rounded-[1.5rem] border border-[#E6E8DF] bg-white shadow-xl shadow-[#123C32]/10">
+              <img src={seedSproutBloomImage} alt="Four stages of growth: a seed, a sprout, a young plant and a thriving leafy plant" className="block h-auto w-full" fetchPriority="high" />
+              <figcaption className="grid grid-cols-4 border-t border-[#E6E8DF] bg-white px-2 py-3 sm:px-4 sm:py-4">
+                {journeys.map((step, index) => (
+                  <div key={step.name} className={`text-center ${index > 0 ? 'border-l border-[#E6E8DF]' : ''}`}>
+                    <p className="text-[10px] font-black uppercase tracking-[.12em] text-[#548C70] sm:text-xs">{step.stage}</p>
+                    <p className="mt-1 text-[10px] font-extrabold leading-tight text-pine sm:text-xs">{step.name}</p>
+                    <p className="mt-1 text-[9px] font-semibold text-pine/55 sm:text-[11px]">{step.age}</p>
+                  </div>
+                ))}
+              </figcaption>
             </div>
-          </motion.div>
+            <span className="absolute -bottom-3 right-5 rounded-full border border-[#D7E8D8] bg-white px-3 py-1.5 text-[10px] font-extrabold text-[#347456] shadow-md sm:right-8 sm:text-xs"><Leaf size={13} className="mr-1 inline" /> Seed → Sprout → Bloom</span>
+          </motion.figure>
         </div>
       </section>
 
