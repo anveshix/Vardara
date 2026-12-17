@@ -1,7 +1,7 @@
 import { useParams, Link } from 'react-router-dom';
 import { getCourseBySlug } from '../data/allCourses';
 import MaterialsViewer from '../components/learn/MaterialsViewer';
-import { ArrowLeft, BookOpen, Sparkles, Tag } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, Sparkles, Tag } from 'lucide-react';
 
 export default function CourseDetail() {
   const { slug } = useParams();
@@ -49,6 +49,9 @@ export default function CourseDetail() {
                 )}
               </div>
             </div>
+            <a href="#materials-content" className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg bg-[#F4A261] px-3 py-2 text-xs font-extrabold text-[#19352D] transition hover:bg-[#F6B179] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+              Start lesson <ArrowRight size={14} />
+            </a>
           </div>
 
           {/* Row 2: Compact Meta Pills Bar */}

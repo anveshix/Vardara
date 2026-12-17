@@ -75,6 +75,33 @@ async function startServer() {
 
   app.set("trust proxy", 1);
 
+  // CORS for the static GitHub Pages client and local development. This is a
+  // browser boundary only; API abuse protection remains in the rate limiters.
+  const allowedOrigins = new Set(
+    (process.env.ALLOWED_ORIGINS || "https://anveshix.github.io,http://localhost:3000,http://localhost:5173")
+      .split(",")
+      .map((origin) => origin.trim())
+      .filter(Boolean)
+  );
+  app.use((req, res, next) => {
+    const origin = req.headers.origin;
+    if (origin && !allowedOrigins.has(origin)) {
+      res.status(403).json({ error: "This site is not allowed to use the Verdara API." });
+      return;
+    }
+    if (origin) {
+      res.setHeader("Access-Control-Allow-Origin", origin);
+      res.setHeader("Vary", "Origin");
+      res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+      res.setHeader("Access-Control-Allow-Headers", "Content-Type,Authorization");
+    }
+    if (req.method === "OPTIONS") {
+      res.sendStatus(204);
+      return;
+    }
+    next();
+  });
+
   // Baseline security headers (preserve iframe embedding for preview environments)
   app.use((_req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");

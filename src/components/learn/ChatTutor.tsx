@@ -1,3 +1,4 @@
+import { apiFetch, isApiConfigured, API_UNAVAILABLE_MESSAGE } from '../../lib/api';
 import React, { useState, useRef, useEffect } from 'react';
 import { Send, Bot, User } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -54,7 +55,7 @@ export default function ChatTutor({
     setIsLoading(true);
 
     try {
-      const res = await fetch('/api/chat', {
+      const res = await apiFetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -108,6 +109,12 @@ export default function ChatTutor({
           </div>
         </div>
       </div>
+
+      {!isApiConfigured() && (
+        <div role="status" className="border-b border-amber-300 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-950">
+          {API_UNAVAILABLE_MESSAGE}
+        </div>
+      )}
 
       <div
         className={`flex-1 overflow-y-auto ${
@@ -179,7 +186,7 @@ export default function ChatTutor({
         />
         <button
           type="submit"
-          disabled={isLoading || !input.trim()}
+          disabled={!isApiConfigured() || isLoading || !input.trim()}
           aria-label="Send message"
           className={`bg-moss text-white ${
             compact ? 'w-7 h-7' : 'w-12 h-12'

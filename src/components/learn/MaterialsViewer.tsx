@@ -10,7 +10,6 @@ import { downloadMarkdown, downloadJson, exportPPTX, exportDOCX, exportPDF, down
 import {
   getCourseProgress,
   markLessonQuizPassed,
-  markLessonCompleted,
   saveCourseProgress,
   CourseProgressData,
 } from '../../utils/courseProgress';
@@ -50,15 +49,16 @@ export default function MaterialsViewer({
   }, [courseInfo]);
 
   const [progress, setProgress] = useState<CourseProgressData>(() => getCourseProgress(courseId));
-  const [activeLessonId, setActiveLessonId] = useState<number>(1);
+  const [activeLessonId, setActiveLessonId] = useState<number>(() => getCourseProgress(courseId).activeLessonId || 1);
   const [showCertificateModal, setShowCertificateModal] = useState<boolean>(false);
   const [tutorPrefill, setTutorPrefill] = useState<string>('');
+  const totalModules = courseInfo?.moduleCount || materials?.notes?.length || 8;
 
   // Load and merge cloud progress on course change or sign-in
   useEffect(() => {
     const local = getCourseProgress(courseId);
     setProgress(local);
-    setActiveLessonId(1);
+    setActiveLessonId(Math.min(totalModules, Math.max(1, local.activeLessonId || 1)));
 
     if (!authReady || !user?.emailVerified) return;
     let active = true;
@@ -79,6 +79,7 @@ export default function MaterialsViewer({
         };
         saveCourseProgress(merged);
         setProgress(merged);
+        setActiveLessonId(Math.min(totalModules, Math.max(1, merged.activeLessonId || 1)));
       })
       .catch((err) => {
         console.error('Cloud progress load failed:', err);
@@ -87,23 +88,21 @@ export default function MaterialsViewer({
     return () => {
       active = false;
     };
-  }, [courseId, authReady, user?.uid, user?.emailVerified]);
+  }, [courseId, authReady, user?.uid, user?.emailVerified, totalModules]);
 
-  useEffect(() => {
-    if (activeLessonId && courseId) {
-      const updated = markLessonCompleted(courseId, activeLessonId);
-      setProgress(updated);
-      if (authReady && user?.emailVerified) {
-        saveCloudCourseProgress(user.uid, updated).catch((err) => {
-          console.error('Cloud lesson progress sync failed:', err);
-        });
-      }
+  const persistActiveLesson = useCallback((lessonId: number) => {
+    setActiveLessonId(lessonId);
+    const updated = { ...getCourseProgress(courseId), activeLessonId: lessonId };
+    saveCourseProgress(updated);
+    setProgress(updated);
+    if (authReady && user?.emailVerified) {
+      saveCloudCourseProgress(user.uid, updated).catch((err) => console.error('Cloud active lesson sync failed:', err));
     }
-  }, [courseId, activeLessonId, authReady, user?.uid, user?.emailVerified]);
+  }, [courseId, authReady, user?.uid, user?.emailVerified]);
 
   const handleQuizPassed = useCallback(
     (lessonId: number, scorePercentage: number) => {
-      const updated = markLessonQuizPassed(courseId, lessonId, scorePercentage);
+      const updated = markLessonQuizPassed(courseId, lessonId, scorePercentage, totalModules);
       setProgress(updated);
       if (authReady && user?.emailVerified) {
         saveCloudCourseProgress(user.uid, updated).catch((err) => {
@@ -111,13 +110,13 @@ export default function MaterialsViewer({
         });
       }
     },
-    [courseId, authReady, user?.uid, user?.emailVerified]
+    [courseId, authReady, user?.uid, user?.emailVerified, totalModules]
   );
 
   const handleNextLesson = useCallback(() => {
-    setActiveLessonId((prev) => prev + 1);
+    persistActiveLesson(Math.min(activeLessonId + 1, totalModules));
     setActiveTab('notes');
-  }, []);
+  }, [persistActiveLesson, activeLessonId, totalModules]);
 
   const curriculumCourse = useMemo(() => {
     if (courseInfo?.slug) {
@@ -126,26 +125,22 @@ export default function MaterialsViewer({
     return null;
   }, [courseInfo]);
 
-  const [activeTab, setActiveTab] = useState(() => (curriculumCourse ? 'syllabus' : 'notes'));
+  const [activeTab, setActiveTab] = useState('notes');
 
-  const tabs = useMemo(() => {
-    const baseTabs = [];
-    if (curriculumCourse) {
-      baseTabs.push({ id: 'syllabus', label: 'Curriculum & Syllabus', icon: '📚' });
-    }
-    baseTabs.push(
-      { id: 'notes', label: 'Notes', icon: '📝' },
-      { id: 'mindmap', label: 'Mind Map', icon: '🗺️' },
-      { id: 'flashcards', label: 'Flash Cards', icon: '🃏' },
-      { id: 'slides', label: 'PPT Slides', icon: '📊' },
-      { id: 'blueprint', label: 'Blueprint', icon: '📐' },
-      { id: 'worksheet', label: 'Worksheet', icon: '📋' },
-      { id: 'planner', label: 'Lesson Plan', icon: '🗓️' },
-      { id: 'quiz', label: 'Adaptive Quiz', icon: '🧠' },
-      { id: 'tutor', label: 'Tutor Chat', icon: '🤖' }
-    );
-    return baseTabs;
-  }, [curriculumCourse]);
+  const primaryTabs = [
+    { id: 'notes', label: 'Lesson notes', icon: '📝' },
+    { id: 'quiz', label: 'Practice quiz', icon: '🧠' },
+    { id: 'flashcards', label: 'Flashcards', icon: '🃏' },
+    { id: 'mindmap', label: 'Mind map', icon: '🗺️' },
+    { id: 'tutor', label: 'Ask tutor', icon: '🤖' },
+  ];
+  const resourceTabs = [
+    ...(curriculumCourse ? [{ id: 'syllabus', label: 'Course plan' }] : []),
+    { id: 'slides', label: 'Slides' },
+    { id: 'blueprint', label: 'Blueprint' },
+    { id: 'worksheet', label: 'Practice worksheet' },
+    { id: 'planner', label: 'Lesson plan' },
+  ];
 
   const handleAskTutor = useCallback((term: string) => {
     setTutorPrefill(term);
@@ -178,7 +173,6 @@ export default function MaterialsViewer({
     };
   }, [courseInfo?.title, materials?.notes, activeLessonId]);
 
-  const totalModules = courseInfo?.moduleCount || materials?.notes?.length || 8;
   const isCourseCompleted =
     progress.quizPassedLessons.length >= totalModules || progress.quizPassedLessons.includes(totalModules);
 
@@ -190,30 +184,43 @@ export default function MaterialsViewer({
         notes={materials?.notes || []}
         syllabus={curriculumCourse?.syllabus || []}
         activeLessonId={activeLessonId}
-        onSelectLesson={(lessonId) => setActiveLessonId(lessonId)}
+        onSelectLesson={persistActiveLesson}
         progress={progress}
       />
 
       {/* Tabs & Export Bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-2 border-b border-linden/80 pb-2">
-        <div className="flex flex-wrap gap-1">
-          {tabs.map((tab) => (
+        <div role="tablist" aria-label="Lesson materials" className="flex min-w-0 gap-1 overflow-x-auto pb-1">
+          {primaryTabs.map((tab) => (
             <button
               key={tab.id}
+              id={`tab-${tab.id}`}
+              role="tab"
+              aria-selected={activeTab === tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`px-2.5 py-1 rounded-lg font-bold text-xs flex items-center gap-1 transition-all cursor-pointer ${
-                activeTab === tab.id
-                  ? 'bg-moss text-white shadow-2xs'
-                  : 'bg-parchment/70 text-pine hover:bg-linden/50'
+              className={`shrink-0 px-2.5 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1 transition-all cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-moss ${
+                activeTab === tab.id ? 'bg-moss text-white shadow-2xs' : 'bg-parchment/70 text-pine hover:bg-linden/50'
               }`}
             >
-              <span className="text-xs">{tab.icon}</span> <span>{tab.label}</span>
+              <span aria-hidden="true" className="text-xs">{tab.icon}</span> <span>{tab.label}</span>
             </button>
           ))}
+          <label className="sr-only" htmlFor="more-study-tools">More study tools</label>
+          <select
+            id="more-study-tools"
+            aria-label="More study tools"
+            value={resourceTabs.some((tab) => tab.id === activeTab) ? activeTab : ''}
+            onChange={(event) => event.target.value && setActiveTab(event.target.value)}
+            className="shrink-0 rounded-lg border border-linden bg-white px-2.5 py-1.5 text-xs font-bold text-pine focus-visible:outline focus-visible:outline-2 focus-visible:outline-moss"
+          >
+            <option value="">More tools…</option>
+            {resourceTabs.map((tab) => <option key={tab.id} value={tab.id}>{tab.label}</option>)}
+          </select>
         </div>
-        <div className="flex gap-1 flex-wrap items-center">
-          <span className="text-[10px] font-extrabold text-moss uppercase tracking-wider mr-0.5">Export:</span>
+        <details className="relative shrink-0">
+          <summary className="cursor-pointer list-none rounded-lg border border-linden bg-white px-3 py-1.5 text-xs font-bold text-pine hover:bg-parchment focus-visible:outline focus-visible:outline-2 focus-visible:outline-moss">Download</summary>
+          <div className="absolute right-0 top-full z-30 mt-1 flex min-w-36 flex-col gap-1 rounded-xl border border-linden bg-white p-2 shadow-lg">
 
           <button
             type="button"
@@ -279,12 +286,16 @@ export default function MaterialsViewer({
               🎓 Certificate
             </button>
           )}
-        </div>
+          </div>
+        </details>
       </div>
 
       <div
         id="materials-content"
-        className="bg-parchment/60 p-3 sm:p-4 rounded-xl min-h-[500px] border border-linden/80 shadow-inner relative overflow-hidden flex-1"
+        role="tabpanel"
+        aria-labelledby={primaryTabs.some((tab) => tab.id === activeTab) ? `tab-${activeTab}` : undefined}
+        tabIndex={0}
+        className="bg-parchment/60 p-3 sm:p-4 rounded-xl min-h-[500px] border border-linden/80 shadow-inner relative overflow-hidden flex-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-moss"
       >
         {activeTab === 'syllabus' && curriculumCourse && (
           <Suspense fallback={<TabFallback label="Curriculum Syllabus" />}>

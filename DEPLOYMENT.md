@@ -12,7 +12,11 @@ After merging this setup into `main`, the Actions workflow publishes the site. I
 
 The frontend and learning catalog work as static assets. Firebase Auth/Firestore remain in the browser for sign-in and cloud sync; Firebase does not require a server for those client SDK features. Add the GitHub Pages domain to Firebase Authentication's authorized domains and keep Firestore rules enabled.
 
-The existing Express `/api/*` features (AI chat/generation, document extraction and media operations) cannot run on GitHub Pages. They require a separately deployed backend and are not included in this static deployment. No Gemini API key or other server secret is embedded in the published bundle.
+The Express `/api/*` service is deployable separately to Cloud Run using `Dockerfile` and `.github/workflows/cloud-run-api.yml`. Configure GitHub repository secrets `GCP_PROJECT_ID` and `GCP_SA_KEY`; the service account must be allowed to deploy Cloud Run, build images, and access the Secret Manager secret `GEMINI_API_KEY` (version `latest`). Add the Secret Manager value for `GEMINI_API_KEY`, repository variable `CLOUD_RUN_DEPLOY_ENABLED=true`, and optionally `GCP_REGION` (defaults to `asia-south1`). The API workflow deploys `vardara-api` with `ALLOWED_ORIGINS=https://anveshix.github.io`.
+
+After the first successful Cloud Run deployment, copy the service URL from the workflow output/Cloud Run console into the repository variable **`VITE_API_BASE_URL`** (for example `https://vardara-api-….a.run.app`, no trailing slash). The Pages workflow injects this public URL at build time. The browser client refuses to silently post to the Pages host when the variable is missing and shows a learner-readable unavailable message instead. No Gemini API key or other server secret is embedded in the published bundle.
+
+Until these Google Cloud secrets and the `GEMINI_API_KEY` Secret Manager value are configured, API-dependent features remain clearly unavailable; the API cannot be provisioned from this workspace because it has no Google Cloud deployment credentials.
 
 ## Build check
 
