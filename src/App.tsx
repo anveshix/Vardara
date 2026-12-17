@@ -28,7 +28,7 @@ export default function App() {
     <ErrorBoundary>
       <ToastProvider>
         <AuthProvider>
-          <BrowserRouter>
+          <BrowserRouter basename={import.meta.env.BASE_URL}>
             <Shell>
               <Suspense fallback={<PageLoader />}>
                 <Routes>

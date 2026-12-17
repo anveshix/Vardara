@@ -5,6 +5,8 @@ import { defineConfig } from 'vite';
 
 export default defineConfig(() => {
   return {
+    // GitHub Pages serves this repository from /Vardara/; local and other hosts use root.
+    base: process.env.GITHUB_PAGES === 'true' ? '/Vardara/' : '/',
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {
