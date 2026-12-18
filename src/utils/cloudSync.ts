@@ -6,8 +6,8 @@ import {
   getDocs,
   limit,
   query,
+  runTransaction,
   serverTimestamp,
-  setDoc,
   Timestamp,
   updateDoc,
   where,
@@ -49,6 +49,16 @@ function sanitizeResponsesMap(responses: Record<number, string>): Record<string,
   return out;
 }
 
+/** Small deterministic hash (FNV-1a, base36). Same input → same output, so a retried issue maps to the same document. */
+function stableHash(input: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(36).toUpperCase();
+}
+
 function timestampToIso(val: unknown): string {
   if (val instanceof Timestamp) {
     return val.toDate().toISOString();
@@ -66,31 +76,35 @@ export async function ensureUserProfile(user: User): Promise<void> {
   const photoURL = (user.photoURL || '').trim().slice(0, 500);
 
   try {
-    const snap = await getDoc(ref);
-    if (!snap.exists()) {
-      const payload: Record<string, unknown> = {
-        uid,
-        displayName,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      };
-      if (photoURL) payload.photoURL = photoURL;
-      await setDoc(ref, payload);
-      return;
-    }
+    // One transaction = read-then-write is atomic. Two tabs signing in at once can no longer both
+    // see "missing" and race a create against an update; re-running with the same input is a no-op.
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists()) {
+        const payload: Record<string, unknown> = {
+          uid,
+          displayName,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        };
+        if (photoURL) payload.photoURL = photoURL;
+        tx.set(ref, payload);
+        return;
+      }
 
-    const existing = snap.data();
-    const needsUpdate =
-      existing.displayName !== displayName || (photoURL && existing.photoURL !== photoURL);
+      const existing = snap.data();
+      const needsUpdate =
+        existing.displayName !== displayName || (photoURL && existing.photoURL !== photoURL);
 
-    if (needsUpdate) {
-      const patch: Record<string, unknown> = {
-        displayName,
-        updatedAt: serverTimestamp(),
-      };
-      if (photoURL) patch.photoURL = photoURL;
-      await updateDoc(ref, patch);
-    }
+      if (needsUpdate) {
+        const patch: Record<string, unknown> = {
+          displayName,
+          updatedAt: serverTimestamp(),
+        };
+        if (photoURL) patch.photoURL = photoURL;
+        tx.update(ref, patch);
+      }
+    });
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
   }
@@ -146,27 +160,29 @@ export async function saveCloudCourseProgress(
   const activeLessonId = Math.max(1, Math.min(100, Math.round(progress.activeLessonId || 1)));
 
   try {
-    const snap = await getDoc(ref);
-    if (!snap.exists()) {
-      await setDoc(ref, {
-        userId: safeUid,
-        courseId: safeCourseId,
-        completedLessons,
-        quizPassedLessons,
-        scores,
-        activeLessonId,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    } else {
-      await updateDoc(ref, {
-        completedLessons,
-        quizPassedLessons,
-        scores,
-        activeLessonId,
-        updatedAt: serverTimestamp(),
-      });
-    }
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists()) {
+        tx.set(ref, {
+          userId: safeUid,
+          courseId: safeCourseId,
+          completedLessons,
+          quizPassedLessons,
+          scores,
+          activeLessonId,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        tx.update(ref, {
+          completedLessons,
+          quizPassedLessons,
+          scores,
+          activeLessonId,
+          updatedAt: serverTimestamp(),
+        });
+      }
+    });
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
   }
@@ -213,23 +229,25 @@ export async function saveCloudWorksheetDraft(
   const ref = doc(db, 'users', safeUid, 'worksheetDrafts', safeDraftId);
 
   try {
-    const snap = await getDoc(ref);
-    if (!snap.exists()) {
-      await setDoc(ref, {
-        userId: safeUid,
-        draftId: safeDraftId,
-        topic: safeTopic,
-        responses: safeResponses,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    } else {
-      await updateDoc(ref, {
-        topic: safeTopic,
-        responses: safeResponses,
-        updatedAt: serverTimestamp(),
-      });
-    }
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists()) {
+        tx.set(ref, {
+          userId: safeUid,
+          draftId: safeDraftId,
+          topic: safeTopic,
+          responses: safeResponses,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        tx.update(ref, {
+          topic: safeTopic,
+          responses: safeResponses,
+          updatedAt: serverTimestamp(),
+        });
+      }
+    });
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
   }
@@ -268,24 +286,43 @@ export async function issueOrFetchCloudCertificate(
 
     const certId = localRecord.certId.startsWith('VD-CERT-')
       ? localRecord.certId.replace(/[^A-Z0-9_\-]/g, '').slice(0, 64)
-      : `VD-CERT-${safeCourseId.toUpperCase().slice(0, 8)}-${Date.now().toString(36).toUpperCase()}`;
+      : `VD-CERT-${safeCourseId.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) || 'COURSE'}-${stableHash(`${safeUid}:${safeCourseId}`)}`;
 
     const certRef = doc(db, 'certificates', certId);
     const scorePercentage = Math.max(50, Math.min(100, Math.round(localRecord.scorePercentage || 90)));
 
-    await setDoc(certRef, {
-      certId,
-      userId: safeUid,
-      courseId: safeCourseId,
-      courseTitle: (localRecord.courseTitle || 'Verdara Academy Course').trim().slice(0, 200),
-      category: (localRecord.category || 'Professional Development').trim().slice(0, 120),
-      level: (localRecord.level || 'Sprout').trim().slice(0, 40),
-      icon: (localRecord.icon || '🎓').slice(0, 16),
-      studentName: (localRecord.studentName || 'Verdara Scholar').trim().slice(0, 120),
-      scorePercentage,
-      issuedAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
+    // Atomic "create if absent": a double-click or retry issues exactly one certificate per (learner, course).
+    const alreadyIssued = await runTransaction(db, async (tx) => {
+      const snap = await tx.get(certRef);
+      if (snap.exists()) return snap.data();
+      tx.set(certRef, {
+        certId,
+        userId: safeUid,
+        courseId: safeCourseId,
+        courseTitle: (localRecord.courseTitle || 'Verdara Academy Course').trim().slice(0, 200),
+        category: (localRecord.category || 'Professional Development').trim().slice(0, 120),
+        level: (localRecord.level || 'Sprout').trim().slice(0, 40),
+        icon: (localRecord.icon || '🎓').slice(0, 16),
+        studentName: (localRecord.studentName || 'Verdara Scholar').trim().slice(0, 120),
+        scorePercentage,
+        issuedAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      return null;
     });
+    if (alreadyIssued) {
+      return {
+        certId: alreadyIssued.certId,
+        courseId: alreadyIssued.courseId,
+        courseTitle: alreadyIssued.courseTitle,
+        category: alreadyIssued.category,
+        level: alreadyIssued.level,
+        icon: alreadyIssued.icon,
+        studentName: alreadyIssued.studentName,
+        scorePercentage: alreadyIssued.scorePercentage,
+        issuedAt: timestampToIso(alreadyIssued.issuedAt),
+      };
+    }
 
     return {
       ...localRecord,
